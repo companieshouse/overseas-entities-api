@@ -24,7 +24,7 @@ import static uk.gov.companieshouse.overseasentitiesapi.configuration.MongoConve
 @Profile("default")
 public class MongoConfig {
 
-    private static final String MONGO_DB_URI_PROPERTY = "spring.data.mongodb.uri";
+    private static final String MONGO_DB_URI_PROPERTY = "spring.mongodb.uri";
     private static final String MONGO_DB_NAME_PROPERTY = "overseas.entities.mongodb.dbname";
 
     @Bean
