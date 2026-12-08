@@ -23,7 +23,7 @@ class MongoConfigTest {
 
     @Test
     void testGettingMongoTemplateBean() {
-        when(environment.getProperty("spring.data.mongodb.uri")).thenReturn("mongodb://mongo/test");
+        when(environment.getProperty("spring.mongodb.uri")).thenReturn("mongodb://mongo/test");
         when(environment.getProperty("overseas.entities.mongodb.dbname")).thenReturn("db-name");
 
         MongoConfig mongoConfig = new MongoConfig();
