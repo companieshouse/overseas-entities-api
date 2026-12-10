@@ -217,9 +217,6 @@ public class FilingsService {
       var publicPrivateMoData = publicPrivateDataCombiner.buildMergedManagingOfficerDataMap(
               companyNumber, passThroughTokenHeader);
 
-      ApiLogger.infoContext("PublicPrivateDataCombiner",
-              publicPrivateDataCombiner.logCollatedData());
-
       updateSubmission.setEntityName(publicPrivateOeData.getLeft().getCompanyName());
 
       updateSubmission.getChanges()
