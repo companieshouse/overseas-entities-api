@@ -25,6 +25,10 @@ To checkout and build the service:
 
 These instructions are for a local docker environment.
 
+Spring Boot configures and manages the MongoDB client using `spring.mongodb.uri`, which is
+derived from `MONGODB_URL` and `overseas.entities.mongodb.dbname`. The service retains its
+custom `MongoTemplate` configuration for document schema conversion.
+
 ### Endpoints
 
 The full path for each public endpoints that requires a transaction id begins with the app url:
