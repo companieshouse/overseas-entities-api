@@ -74,9 +74,9 @@ public class InterceptorConfig implements WebMvcConfigurer {
     public void addInterceptors(@NonNull InterceptorRegistry registry) {
         addLoggingInterceptor(registry);
         addTokenPermissionsInterceptor(registry);
-        addUserAuthenticationEndpointsInterceptor(registry);
         addInternalUserAuthenticationEndpointsInterceptor(registry);
         addTransactionInterceptor(registry);
+        addUserAuthenticationEndpointsInterceptor(registry);
         addFilingInterceptor(registry);
         addProcessingInterceptor(registry);
     }
@@ -90,7 +90,8 @@ public class InterceptorConfig implements WebMvcConfigurer {
     }
 
     /**
-     * Interceptor to authenticate access to specified endpoints using user permissions
+     * Interceptor to authenticate access to specified endpoints using user permissions.
+     * Must be registered after the TransactionInterceptor, which supplies the transaction
      * @param registry The spring interceptor registry
      */
     private void addUserAuthenticationEndpointsInterceptor(InterceptorRegistry registry) {

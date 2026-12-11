@@ -66,10 +66,6 @@ class InterceptorConfigTest {
         inOrder.verify(interceptorRegistry).addInterceptor(any(TokenPermissionsInterceptor.class));
         inOrder.verify(interceptorRegistration).addPathPatterns(InterceptorConfig.USER_AUTH_ENDPOINTS);
 
-        // User authentication interceptor check
-        inOrder.verify(interceptorRegistry).addInterceptor(userAuthenticationInterceptor);
-        inOrder.verify(interceptorRegistration).addPathPatterns(InterceptorConfig.USER_AUTH_ENDPOINTS);
-
         // Internal User auth interceptor check
         inOrder.verify(interceptorRegistry).addInterceptor(internalUserInterceptor);
         inOrder.verify(interceptorRegistration).addPathPatterns(InterceptorConfig.INTERNAL_AUTH_ENDPOINTS);
@@ -77,6 +73,10 @@ class InterceptorConfigTest {
         // Transaction interceptor check
         inOrder.verify(interceptorRegistry).addInterceptor(transactionInterceptor);
         inOrder.verify(interceptorRegistration).addPathPatterns(InterceptorConfig.TRANSACTIONS, InterceptorConfig.PRIVATE_TRANSACTIONS, InterceptorConfig.FILINGS);
+
+        // User authentication interceptor check
+        inOrder.verify(interceptorRegistry).addInterceptor(userAuthenticationInterceptor);
+        inOrder.verify(interceptorRegistration).addPathPatterns(InterceptorConfig.USER_AUTH_ENDPOINTS);
 
         // Filing interceptor check
         inOrder.verify(interceptorRegistry).addInterceptor(filingInterceptor);

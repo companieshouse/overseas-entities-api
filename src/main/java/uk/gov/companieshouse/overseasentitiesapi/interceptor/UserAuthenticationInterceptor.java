@@ -10,7 +10,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import org.apache.commons.lang3.StringUtils;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
@@ -21,33 +20,25 @@ import uk.gov.companieshouse.api.util.security.Permission.Key;
 import uk.gov.companieshouse.api.util.security.Permission.Value;
 import uk.gov.companieshouse.api.util.security.SecurityConstants;
 import uk.gov.companieshouse.api.util.security.TokenPermissions;
-import uk.gov.companieshouse.overseasentitiesapi.exception.ServiceException;
-import uk.gov.companieshouse.overseasentitiesapi.service.TransactionService;
+import uk.gov.companieshouse.api.model.transaction.Transaction;
 import uk.gov.companieshouse.overseasentitiesapi.utils.ApiLogger;
-import uk.gov.companieshouse.sdk.manager.ApiSdkManager;
 
 import static uk.gov.companieshouse.overseasentitiesapi.utils.Constants.COMPANY_NUMBER_KEY;
 import static uk.gov.companieshouse.overseasentitiesapi.utils.Constants.ERIC_REQUEST_ID_KEY;
 import static uk.gov.companieshouse.overseasentitiesapi.utils.Constants.ERIC_AUTHORISED_TOKEN_PERMISSIONS;
 import static uk.gov.companieshouse.overseasentitiesapi.utils.Constants.OVERSEAS_ENTITY_COMPANY_NUMBER_PREFIX;
 import static uk.gov.companieshouse.overseasentitiesapi.utils.Constants.TRANSACTION_ID_KEY;
+import static uk.gov.companieshouse.overseasentitiesapi.utils.Constants.TRANSACTION_KEY;
 
 @Component("RoeUserAuthenticationInterceptor")
 public class UserAuthenticationInterceptor implements HandlerInterceptor {
-
-    private final TransactionService transactionService;
-
-
-    @Autowired
-    public UserAuthenticationInterceptor(TransactionService transactionService) {
-        this.transactionService = transactionService;
-    }
 
     /**
      * Pre handle method to authorize the request before it reaches the controller.
      * Retrieves the TokenPermissions stored in the request (which must have been
      * previously added by the TokenPermissionsInterceptor) and checks the relevant
-     * permissions
+     * permissions against the Transaction (which must have been previously added by the
+     * TransactionInterceptor)
      */
     @Override
     public boolean preHandle(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response, @NonNull Object handler) {
@@ -70,15 +61,7 @@ public class UserAuthenticationInterceptor implements HandlerInterceptor {
         final var tokenPermissions = getTokenPermissions(request)
                 .orElseThrow(() -> new IllegalStateException("UserAuthenticationInterceptor - TokenPermissions object not present in request"));
 
-        Optional<String> companyNumberInTransactionOptional;
-
-        try {
-                companyNumberInTransactionOptional = getCompanyNumberInTransaction(request, transactionId);
-            } catch (ServiceException e) {
-                ApiLogger.errorContext(reqId, "Error retrieving transaction " + transactionId, e, logMap);
-                response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-                return false;
-        }
+        Optional<String> companyNumberInTransactionOptional = getCompanyNumberInTransaction(request, transactionId);
 
         boolean isRoeRegistrationJourneyRequest = isRequestRoeRegistration(companyNumberInTransactionOptional);
         var authInfoMap = new HashMap<String, Object>();
@@ -159,19 +142,18 @@ public class UserAuthenticationInterceptor implements HandlerInterceptor {
         return permissions;
     }
 
-    private Optional<String> getCompanyNumberInTransaction(HttpServletRequest request, String transactionId) throws ServiceException {
-        String passThroughHeader = request.getHeader(ApiSdkManager.getEricPassthroughTokenHeader());
+    private Optional<String> getCompanyNumberInTransaction(HttpServletRequest request, String transactionId) {
         String reqId = request.getHeader(ERIC_REQUEST_ID_KEY);
         var logMap = new HashMap<String, Object>();
         logMap.put(TRANSACTION_ID_KEY, transactionId);
 
-        final var transaction = transactionService.getTransaction(transactionId, passThroughHeader, reqId);
+        final var transaction = (Transaction) request.getAttribute(TRANSACTION_KEY);
         if (transaction == null) {
-            ApiLogger.debugContext(reqId, "Call to Transaction Service returned null transaction object " + transactionId, logMap);
+            ApiLogger.debugContext(reqId, "No transaction present in request " + transactionId, logMap);
             return Optional.empty();
         }
         logMap.put("company_number_in_transaction", convertNullValuesForLogMapOutput(transaction.getCompanyNumber()));
-        ApiLogger.debugContext(reqId, "Transaction successfully retrieved " + transactionId, logMap);
+        ApiLogger.debugContext(reqId, "Transaction retrieved from request " + transactionId, logMap);
         return Optional.ofNullable(transaction.getCompanyNumber());
 
     }
