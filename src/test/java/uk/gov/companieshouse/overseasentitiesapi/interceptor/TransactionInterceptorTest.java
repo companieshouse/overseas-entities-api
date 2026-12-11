@@ -22,6 +22,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static uk.gov.companieshouse.overseasentitiesapi.utils.Constants.TRANSACTION_ID_KEY;
 
@@ -57,6 +58,19 @@ class TransactionInterceptorTest {
 
         assertTrue(transactionInterceptor.preHandle(mockHttpServletRequest, mockHttpServletResponse, mockHandler));
         verify(mockHttpServletRequest, times(1)).setAttribute("transaction", dummyTransaction);
+    }
+
+    @Test
+    void testPreHandleReusesTransactionAlreadyInRequest() {
+        MockHttpServletResponse mockHttpServletResponse = new MockHttpServletResponse();
+        var pathParams = new HashMap<String, String>();
+        pathParams.put(TRANSACTION_ID_KEY, TX_ID);
+
+        when(mockHttpServletRequest.getAttribute(HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE)).thenReturn(pathParams);
+        when(mockHttpServletRequest.getAttribute("transaction")).thenReturn(new Transaction());
+
+        assertTrue(transactionInterceptor.preHandle(mockHttpServletRequest, mockHttpServletResponse, new Object()));
+        verifyNoInteractions(transactionService);
     }
 
     @Test

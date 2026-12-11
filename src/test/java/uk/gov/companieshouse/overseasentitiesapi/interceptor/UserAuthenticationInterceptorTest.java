@@ -12,6 +12,8 @@ import uk.gov.companieshouse.api.model.transaction.Transaction;
 import uk.gov.companieshouse.api.util.security.Permission;
 import uk.gov.companieshouse.api.util.security.SecurityConstants;
 import uk.gov.companieshouse.api.util.security.TokenPermissions;
+import uk.gov.companieshouse.overseasentitiesapi.exception.ServiceException;
+import uk.gov.companieshouse.overseasentitiesapi.service.TransactionService;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -21,6 +23,9 @@ import java.util.HashMap;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static uk.gov.companieshouse.overseasentitiesapi.utils.Constants.ERIC_REQUEST_ID_KEY;
 import static uk.gov.companieshouse.overseasentitiesapi.utils.Constants.TRANSACTION_ID_KEY;
@@ -31,6 +36,7 @@ class UserAuthenticationInterceptorTest {
 
     private static final String TX_ID = "12345678";
     private static final String REQ_ID = "43hj5jh345";
+    private static final String PASSTHROUGH_HEADER = "passthrough";
 
     private static final String VALID_OE_NUMBER = "OE006400";
 
@@ -45,6 +51,9 @@ class UserAuthenticationInterceptorTest {
     @Mock
     private TokenPermissions mockTokenPermissions;
 
+    @Mock
+    private TransactionService transactionService;
+
     @InjectMocks
     private UserAuthenticationInterceptor userAuthenticationInterceptor;
 
@@ -56,7 +65,7 @@ class UserAuthenticationInterceptorTest {
     }
 
     @Test
-    void testInterceptorReturnsTrueWhenRequestHasCorrectRegistrationTokenPermission() {
+    void testInterceptorReturnsTrueWhenRequestHasCorrectRegistrationTokenPermission() throws ServiceException {
         MockHttpServletResponse mockHttpServletResponse = new MockHttpServletResponse();
         Object mockHandler = new Object();
         Transaction dummyTransaction = new Transaction();
@@ -65,7 +74,8 @@ class UserAuthenticationInterceptorTest {
 
         when(mockHttpServletRequest.getHeader(ERIC_REQUEST_ID_KEY)).thenReturn(REQ_ID);
         when(mockHttpServletRequest.getHeader(ERIC_IDENTITY_TYPE)).thenReturn(null);
-        when(mockHttpServletRequest.getAttribute(TRANSACTION_KEY)).thenReturn(dummyTransaction);
+        when(mockHttpServletRequest.getHeader("ERIC-Access-Token")).thenReturn(PASSTHROUGH_HEADER);
+        when(transactionService.getTransaction(eq(TX_ID), eq(PASSTHROUGH_HEADER), any())).thenReturn(dummyTransaction);
 
         when(mockHttpServletRequest.getAttribute(TOKEN_PERMISSIONS)).thenReturn(mockTokenPermissions);
         when(mockTokenPermissions.hasPermission(Permission.Key.COMPANY_INCORPORATION, Permission.Value.CREATE)).thenReturn(true);
@@ -73,10 +83,11 @@ class UserAuthenticationInterceptorTest {
         var result = userAuthenticationInterceptor.preHandle(mockHttpServletRequest, mockHttpServletResponse, mockHandler);
         assertTrue(result);
         assertEquals(HttpServletResponse.SC_OK,  mockHttpServletResponse.getStatus());
+        verify(mockHttpServletRequest).setAttribute(TRANSACTION_KEY, dummyTransaction);
     }
 
     @Test
-    void testInterceptorReturnsFalseWhenTransactionHasNullCompanyNumberIncorrectRegPermissions() {
+    void testInterceptorReturnsFalseWhenTransactionHasNullCompanyNumberIncorrectRegPermissions() throws ServiceException {
         MockHttpServletResponse mockHttpServletResponse = new MockHttpServletResponse();
         Object mockHandler = new Object();
         Transaction dummyTransaction = new Transaction();
@@ -86,7 +97,8 @@ class UserAuthenticationInterceptorTest {
 
         when(mockHttpServletRequest.getHeader(ERIC_REQUEST_ID_KEY)).thenReturn(REQ_ID);
         when(mockHttpServletRequest.getHeader(ERIC_IDENTITY_TYPE)).thenReturn(null);
-        when(mockHttpServletRequest.getAttribute(TRANSACTION_KEY)).thenReturn(dummyTransaction);
+        when(mockHttpServletRequest.getHeader("ERIC-Access-Token")).thenReturn(PASSTHROUGH_HEADER);
+        when(transactionService.getTransaction(eq(TX_ID), eq(PASSTHROUGH_HEADER), any())).thenReturn(dummyTransaction);
         when(mockHttpServletRequest.getAttribute(TOKEN_PERMISSIONS)).thenReturn(mockTokenPermissions);
         when(mockTokenPermissions.hasPermission(Permission.Key.COMPANY_INCORPORATION, Permission.Value.CREATE)).thenReturn(false);
 
@@ -96,7 +108,7 @@ class UserAuthenticationInterceptorTest {
     }
 
     @Test
-    void testInterceptorReturnsTrueWhenRequestHasCorrectRoeUpdateTokenPermission() {
+    void testInterceptorReturnsTrueWhenRequestHasCorrectRoeUpdateTokenPermission() throws ServiceException {
         MockHttpServletResponse mockHttpServletResponse = new MockHttpServletResponse();
         Object mockHandler = new Object();
         Transaction dummyTransaction = new Transaction();
@@ -105,7 +117,8 @@ class UserAuthenticationInterceptorTest {
 
         ericTokenSet(true);
 
-        when(mockHttpServletRequest.getAttribute(TRANSACTION_KEY)).thenReturn(dummyTransaction);
+        when(mockHttpServletRequest.getHeader("ERIC-Access-Token")).thenReturn(PASSTHROUGH_HEADER);
+        when(transactionService.getTransaction(eq(TX_ID), eq(PASSTHROUGH_HEADER), any())).thenReturn(dummyTransaction);
         when(mockHttpServletRequest.getAttribute(TOKEN_PERMISSIONS)).thenReturn(mockTokenPermissions);
         when(mockTokenPermissions.hasPermission(Permission.Key.COMPANY_OE_ANNUAL_UPDATE, Permission.Value.CREATE)).thenReturn(true);
 
@@ -115,7 +128,7 @@ class UserAuthenticationInterceptorTest {
     }
 
     @Test
-    void testInterceptorReturnsFalseWhenRequestHasIncorrectRoeUpdateTokenPermission() {
+    void testInterceptorReturnsFalseWhenRequestHasIncorrectRoeUpdateTokenPermission() throws ServiceException {
         MockHttpServletResponse mockHttpServletResponse = new MockHttpServletResponse();
         Object mockHandler = new Object();
         Transaction dummyTransaction = new Transaction();
@@ -124,8 +137,9 @@ class UserAuthenticationInterceptorTest {
 
         ericTokenSet(true);
 
+        when(mockHttpServletRequest.getHeader("ERIC-Access-Token")).thenReturn(PASSTHROUGH_HEADER);
         when(mockHttpServletRequest.getAttribute(TOKEN_PERMISSIONS)).thenReturn(mockTokenPermissions);
-        when(mockHttpServletRequest.getAttribute(TRANSACTION_KEY)).thenReturn(dummyTransaction);
+        when(transactionService.getTransaction(eq(TX_ID), eq(PASSTHROUGH_HEADER), any())).thenReturn(dummyTransaction);
         when(mockTokenPermissions.hasPermission(Permission.Key.COMPANY_OE_ANNUAL_UPDATE, Permission.Value.CREATE)).thenReturn(false);
 
         var result = userAuthenticationInterceptor.preHandle(mockHttpServletRequest, mockHttpServletResponse, mockHandler);
@@ -135,7 +149,7 @@ class UserAuthenticationInterceptorTest {
 
 
     @Test
-    void testInterceptorReturnsFalseWhenCompanyInScopeNullCorrectUpdatePermissions() {
+    void testInterceptorReturnsFalseWhenCompanyInScopeNullCorrectUpdatePermissions() throws ServiceException {
         MockHttpServletResponse mockHttpServletResponse = new MockHttpServletResponse();
         Object mockHandler = new Object();
         Transaction dummyTransaction = new Transaction();
@@ -144,7 +158,8 @@ class UserAuthenticationInterceptorTest {
 
         ericTokenSet(false);
 
-        when(mockHttpServletRequest.getAttribute(TRANSACTION_KEY)).thenReturn(dummyTransaction);
+        when(mockHttpServletRequest.getHeader("ERIC-Access-Token")).thenReturn(PASSTHROUGH_HEADER);
+        when(transactionService.getTransaction(eq(TX_ID), eq(PASSTHROUGH_HEADER), any())).thenReturn(dummyTransaction);
         when(mockHttpServletRequest.getAttribute(TOKEN_PERMISSIONS)).thenReturn(mockTokenPermissions);
 
 
@@ -154,7 +169,7 @@ class UserAuthenticationInterceptorTest {
     }
 
     @Test
-    void testInterceptorReturnsFalseWhenCompanyNumberInTransactionAndScopeDoesNotMatch() {
+    void testInterceptorReturnsFalseWhenCompanyNumberInTransactionAndScopeDoesNotMatch() throws ServiceException {
         MockHttpServletResponse mockHttpServletResponse = new MockHttpServletResponse();
         Object mockHandler = new Object();
         Transaction dummyTransaction = new Transaction();
@@ -163,7 +178,8 @@ class UserAuthenticationInterceptorTest {
 
         ericTokenSet(true);
 
-        when(mockHttpServletRequest.getAttribute(TRANSACTION_KEY)).thenReturn(dummyTransaction);
+        when(mockHttpServletRequest.getHeader("ERIC-Access-Token")).thenReturn(PASSTHROUGH_HEADER);
+        when(transactionService.getTransaction(eq(TX_ID), eq(PASSTHROUGH_HEADER), any())).thenReturn(dummyTransaction);
         when(mockHttpServletRequest.getAttribute(TOKEN_PERMISSIONS)).thenReturn(mockTokenPermissions);
 
         var result = userAuthenticationInterceptor.preHandle(mockHttpServletRequest, mockHttpServletResponse, mockHandler);
@@ -172,7 +188,7 @@ class UserAuthenticationInterceptorTest {
     }
 
     @Test
-    void testInterceptorReturnsFalseWhenCompanyInScopeHasInvalidOENumberIncorrectPermissions() {
+    void testInterceptorReturnsFalseWhenCompanyInScopeHasInvalidOENumberIncorrectPermissions() throws ServiceException {
         MockHttpServletResponse mockHttpServletResponse = new MockHttpServletResponse();
         Object mockHandler = new Object();
 
@@ -184,12 +200,26 @@ class UserAuthenticationInterceptorTest {
         String tokenValue = "company_number=" + INVALID_OE_NUMBER;
         setStubbing(tokenValue);
 
-        when(mockHttpServletRequest.getAttribute(TRANSACTION_KEY)).thenReturn(dummyTransaction);
+        when(mockHttpServletRequest.getHeader("ERIC-Access-Token")).thenReturn(PASSTHROUGH_HEADER);
+        when(transactionService.getTransaction(eq(TX_ID), eq(PASSTHROUGH_HEADER), any())).thenReturn(dummyTransaction);
         when(mockHttpServletRequest.getAttribute(TOKEN_PERMISSIONS)).thenReturn(mockTokenPermissions);
 
         var result = userAuthenticationInterceptor.preHandle(mockHttpServletRequest, mockHttpServletResponse, mockHandler);
         assertFalse(result);
         assertEquals(HttpServletResponse.SC_UNAUTHORIZED,  mockHttpServletResponse.getStatus());
+    }
+
+
+    @Test
+    void testInterceptorReturns500StatusWhenTransactionCallFails() throws ServiceException {
+        MockHttpServletResponse mockHttpServletResponse = new MockHttpServletResponse();
+        Object mockHandler = new Object();
+
+        when(mockHttpServletRequest.getAttribute(TOKEN_PERMISSIONS)).thenReturn(mockTokenPermissions);
+        when(transactionService.getTransaction(any(), any(), any())).thenThrow(new ServiceException("Transaction Service Mock"));
+        var result = userAuthenticationInterceptor.preHandle(mockHttpServletRequest, mockHttpServletResponse, mockHandler);
+        assertFalse(result);
+        assertEquals(HttpServletResponse.SC_INTERNAL_SERVER_ERROR,  mockHttpServletResponse.getStatus());
     }
 
 
