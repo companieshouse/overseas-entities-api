@@ -42,6 +42,19 @@ public class InterceptorConfig implements WebMvcConfigurer {
             TRUST_LINKS_PRIVATE_DATA
     };
 
+    static final String[] TRANSACTION_ENDPOINTS = {
+            TRANSACTIONS,
+            PRIVATE_TRANSACTIONS,
+            FILINGS,
+            DETAILS,
+            MANAGING_OFFICERS_PRIVATE_DATA,
+            BENEFICIAL_OWNERS_PRIVATE_DATA,
+            TRUST_DETAILS_PRIVATE_DATA,
+            INDIVIDUAL_TRUSTEES_PRIVATE_DATA,
+            CORPORATE_TRUSTEES_PRIVATE_DATA,
+            TRUST_LINKS_PRIVATE_DATA
+    };
+
     static final String[] INTERNAL_AUTH_ENDPOINTS = {
             FILINGS,
             COSTS
@@ -113,7 +126,7 @@ public class InterceptorConfig implements WebMvcConfigurer {
      */
     private void addTransactionInterceptor(InterceptorRegistry registry) {
         registry.addInterceptor(transactionInterceptor)
-                .addPathPatterns(TRANSACTIONS, PRIVATE_TRANSACTIONS, FILINGS);
+                .addPathPatterns(TRANSACTION_ENDPOINTS);
     }
 
     /**
