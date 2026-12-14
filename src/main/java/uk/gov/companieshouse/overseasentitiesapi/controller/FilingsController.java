@@ -50,7 +50,7 @@ public class FilingsController {
             FilingApi filing = filingService.generateOverseasEntityFiling(overseasEntityId, transaction, passThroughTokenHeader, requestId);
             return ResponseEntity.ok(new FilingApi[] { filing });
         } catch (SubmissionNotLinkedToTransactionException e) {
-            ApiLogger.errorContext(requestId, e);
+            ApiLogger.errorContext(requestId, e.getMessage(), e, logMap);
             return ResponseEntity.badRequest().build();
         } catch (SubmissionNotFoundException e) {
             ApiLogger.errorContext(requestId, e.getMessage(), e, logMap);

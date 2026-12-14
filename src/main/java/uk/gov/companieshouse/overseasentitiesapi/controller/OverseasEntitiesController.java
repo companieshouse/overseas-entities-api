@@ -183,13 +183,12 @@ public class OverseasEntitiesController {
             final var message = String.format("Could not find submission data for submission %s", submissionId);
             ApiLogger.errorContext(requestId, message, null, logMap);
             return ResponseEntity.notFound().build();
+        } catch (SubmissionNotLinkedToTransactionException e) {
+            ApiLogger.errorContext(requestId, "Submission not linked to transaction", e, logMap);
+            return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
         } catch (ServiceException e) {
             ApiLogger.errorContext(requestId, "Error validating the Overseas Entity Submission", e, logMap);
             return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
-        } catch (SubmissionNotLinkedToTransactionException e) {
-            ApiLogger.errorContext(requestId, e);
-            return ResponseEntity.badRequest().body(String.format(
-                    "Transaction id: %s does not have a resource that matches Overseas Entity submission id: %s", transactionId, submissionId));
         }
     }
 
