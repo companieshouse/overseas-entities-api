@@ -5,6 +5,7 @@ import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.servlet.HandlerMapping;
+import uk.gov.companieshouse.api.model.transaction.Transaction;
 import uk.gov.companieshouse.overseasentitiesapi.service.TransactionService;
 import uk.gov.companieshouse.overseasentitiesapi.utils.ApiLogger;
 import uk.gov.companieshouse.sdk.manager.ApiSdkManager;
@@ -38,6 +39,13 @@ public class TransactionInterceptor implements HandlerInterceptor {
         var logMap = new HashMap<String, Object>();
         logMap.put(TRANSACTION_ID_KEY, transactionId);
         String reqId = request.getHeader(ERIC_REQUEST_ID_KEY);
+
+        // UserAuthenticationInterceptor may already have retrieved the transaction for this request
+        if (request.getAttribute(TRANSACTION_KEY) instanceof Transaction) {
+            ApiLogger.debugContext(reqId, "Transaction already present in request.", logMap);
+            return true;
+        }
+
         try {
             ApiLogger.debugContext(reqId, "Getting transaction for request.", logMap);
 

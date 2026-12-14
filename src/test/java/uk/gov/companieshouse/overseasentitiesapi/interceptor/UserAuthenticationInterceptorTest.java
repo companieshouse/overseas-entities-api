@@ -25,9 +25,11 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static uk.gov.companieshouse.overseasentitiesapi.utils.Constants.ERIC_REQUEST_ID_KEY;
 import static uk.gov.companieshouse.overseasentitiesapi.utils.Constants.TRANSACTION_ID_KEY;
+import static uk.gov.companieshouse.overseasentitiesapi.utils.Constants.TRANSACTION_KEY;
 
 @ExtendWith(MockitoExtension.class)
 class UserAuthenticationInterceptorTest {
@@ -81,6 +83,7 @@ class UserAuthenticationInterceptorTest {
         var result = userAuthenticationInterceptor.preHandle(mockHttpServletRequest, mockHttpServletResponse, mockHandler);
         assertTrue(result);
         assertEquals(HttpServletResponse.SC_OK,  mockHttpServletResponse.getStatus());
+        verify(mockHttpServletRequest).setAttribute(TRANSACTION_KEY, dummyTransaction);
     }
 
     @Test

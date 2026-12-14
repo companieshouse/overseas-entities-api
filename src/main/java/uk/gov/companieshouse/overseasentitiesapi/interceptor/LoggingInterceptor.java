@@ -9,6 +9,7 @@ import uk.gov.companieshouse.overseasentitiesapi.utils.ApiLogger;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
+import java.util.Map;
 
 import static uk.gov.companieshouse.overseasentitiesapi.utils.Constants.ERIC_REQUEST_ID_KEY;
 
@@ -20,7 +21,7 @@ public class LoggingInterceptor implements HandlerInterceptor {
     @Override
     public boolean preHandle(HttpServletRequest request, @NonNull HttpServletResponse response, @NonNull Object handler) {
         Long startTime = System.currentTimeMillis();
-        request.getSession().setAttribute(START_TIME_KEY, startTime);
+        request.setAttribute(START_TIME_KEY, startTime);
 
         ApiLogger.infoContext(getRequestId(request), String.format("Start of request. Method: %s Path: %s",
                 getRequestMethod(request), getRequestPath(request)), null);
@@ -29,11 +30,16 @@ public class LoggingInterceptor implements HandlerInterceptor {
 
     @Override
     public void afterCompletion(HttpServletRequest request, HttpServletResponse response, @NonNull Object handler, Exception ex) {
-        Long startTime = (Long) request.getSession().getAttribute(START_TIME_KEY);
-        long responseTime = System.currentTimeMillis() - startTime;
+        Object startTime = request.getAttribute(START_TIME_KEY);
+        String duration = startTime instanceof Long timestamp
+                ? (System.currentTimeMillis() - timestamp) + "ms" : "unavailable";
+        String message = String.format("End of request. Method: %s Path: %s Duration: %s Status: %s",
+                getRequestMethod(request), getRequestPath(request), duration, response.getStatus());
 
-        ApiLogger.infoContext(getRequestId(request), String.format("End of request. Method: %s Path: %s Duration: %sms Status: %s",
-                getRequestMethod(request), getRequestPath(request), responseTime, response.getStatus()), null);
+        ApiLogger.infoContext(getRequestId(request), message, null);
+        if (ex != null) {
+            ApiLogger.errorContext(getRequestId(request), message, null, Map.of("error", ex.getClass().getName()));
+        }
     }
 
     private String getRequestPath(HttpServletRequest request) {

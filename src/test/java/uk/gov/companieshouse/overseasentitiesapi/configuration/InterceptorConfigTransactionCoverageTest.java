@@ -4,6 +4,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.util.AntPathMatcher;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -22,6 +24,16 @@ class InterceptorConfigTransactionCoverageTest {
     private static final String PRIVATE_TRUST_LINKS = "/private/transactions/12345/overseas-entity/abc123/trusts/beneficial-owners/links";
     private static final String PRIVATE_INDIVIDUAL_TRUSTEES = "/private/transactions/12345/overseas-entity/abc123/trusts/trust001/individual-trustees";
     private static final String PRIVATE_CORPORATE_TRUSTEES = "/private/transactions/12345/overseas-entity/abc123/trusts/trust001/corporate-trustees";
+
+    @Test
+    @DisplayName("Every user-auth endpoint must also be covered by the TransactionInterceptor")
+    void transactionInterceptor_mustCoverAllUserAuthEndpoints() {
+        List<String> transactionEndpoints = List.of(InterceptorConfig.TRANSACTION_ENDPOINTS);
+        for (String userAuthEndpoint : InterceptorConfig.USER_AUTH_ENDPOINTS) {
+            assertTrue(transactionEndpoints.contains(userAuthEndpoint),
+                    userAuthEndpoint + " is not covered by TransactionInterceptor");
+        }
+    }
 
     @Test
     @DisplayName("PRIVATE_TRANSACTIONS pattern must match /private/transactions/**/details")

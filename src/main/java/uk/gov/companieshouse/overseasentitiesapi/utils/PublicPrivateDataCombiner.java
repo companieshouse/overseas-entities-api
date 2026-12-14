@@ -25,7 +25,6 @@ public class PublicPrivateDataCombiner {
     private final PrivateDataRetrievalService privateDataRetrievalService;
     private final HashHelper hashHelper;
 
-    private Pair<CompanyProfileApi, OverseasEntityDataApi> combinedOEs;
     private Map<String, Pair<PscApi, PrivateBoDataApi>> combinedBOs;
     private Map<String, Pair<CompanyOfficerApi, ManagingOfficerDataApi>> combinedMOs;
 
@@ -47,9 +46,7 @@ public class PublicPrivateDataCombiner {
         var publicOE = publicDataRetrievalService.getCompanyProfile(companyNumber, passThroughTokenHeader);
         var privateOE = privateDataRetrievalService.getOverseasEntityData(companyNumber);
 
-        this.combinedOEs = Pair.of(publicOE, privateOE);
-
-        return this.combinedOEs;
+        return Pair.of(publicOE, privateOE);
     }
 
     /**
@@ -107,90 +104,6 @@ public class PublicPrivateDataCombiner {
             throw new ServiceException("Error hashing ID", e);
         }
         return hashedId;
-    }
-
-    private void createMoLog(StringBuilder result) {
-        result.append("\"Managing Officer Data\": [");
-        var first = true;
-
-        for (var officer : this.combinedMOs.entrySet()) {
-            if (first) {
-                first = false;
-            } else {
-                result.append(", ");
-            }
-
-            var publicOfficer = officer.getValue().getLeft();
-            String publicMoId;
-
-            if (publicOfficer != null) {
-                String[] linkAsArray = publicOfficer.getLinks().getSelf().split("/");
-                publicMoId = linkAsArray[linkAsArray.length - 1];
-            } else {
-                publicMoId = "null";
-            }
-
-            result.append("{");
-            result.append("\"Public Hashed ID\": \"").append(publicMoId).append("\", ");
-
-            var privateOfficer = officer.getValue().getRight();
-            String privateMoId;
-            if (privateOfficer != null) {
-                privateMoId = privateOfficer.getManagingOfficerAppointmentId();
-            } else {
-                privateMoId = "null";
-            }
-
-            result.append("\"Private ID\": \"").append(privateMoId).append("\"");
-            result.append("}");
-        }
-        result.append("],");
-    }
-
-    private void createBoLog(StringBuilder result) {
-        result.append("\"Beneficial Owner Data\": [");
-        var first = true;
-        for (var owner : this.combinedBOs.entrySet()) {
-            if (first) {
-                first = false;
-            } else {
-                result.append(", ");
-            }
-
-            var publicBo = owner.getValue().getLeft();
-            String publicBoId;
-
-            if (publicBo != null) {
-                String[] linkAsArray = publicBo.getLinks().getSelf().split("/");
-                publicBoId = linkAsArray[linkAsArray.length - 1];
-            } else {
-                publicBoId = "null";
-            }
-
-            var privateBo = owner.getValue().getRight();
-            String privateBoId;
-
-            if (privateBo != null) {
-                privateBoId = privateBo.getPscId();
-            } else {
-                privateBoId = "null";
-            }
-
-            result.append("{");
-            result.append("\"Public Hashed ID\": \"").append(publicBoId).append("\", ");
-            result.append("\"Private ID\": \"").append(privateBoId).append("\"");
-            result.append("}");
-        }
-        result.append("],");
-    }
-
-    private void createOELog(StringBuilder result) {
-        result.append("\"Overseas Entity Data\": {");
-        if (this.combinedOEs != null && this.combinedOEs.getLeft() != null && this.combinedOEs.getRight() != null) {
-            result.append("\"Public Entity Number\": \"").append(this.combinedOEs.getLeft().getCompanyNumber()).append("\", ");
-            result.append("\"Private Email\": \"").append(this.combinedOEs.getRight().getEmail()).append("\"");
-        }
-        result.append("}");
     }
 
     private void putPrivateBoData(PrivateBoDataListApi privateBOs) throws ServiceException {
@@ -269,18 +182,4 @@ public class PublicPrivateDataCombiner {
             }
         }
     }
-
-
-    public String logCollatedData() {
-        var result = new StringBuilder("{");
-
-        createMoLog(result);
-        createBoLog(result);
-        createOELog(result);
-
-        result.append("}");
-
-        return result.toString();
-    }
-
 }
