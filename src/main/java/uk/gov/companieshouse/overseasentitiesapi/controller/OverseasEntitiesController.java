@@ -49,18 +49,15 @@ public class OverseasEntitiesController {
 
     private final OverseasEntitiesService overseasEntitiesService;
     private final OverseasEntitySubmissionDtoValidator overseasEntitySubmissionDtoValidator;
-    private final TransactionService transactionService;
 
     @Value("${FEATURE_FLAG_ENABLE_VALIDATION_25082022}")
     private boolean isValidationEnabled;
 
     @Autowired
     public OverseasEntitiesController(OverseasEntitiesService overseasEntitiesService,
-                                      OverseasEntitySubmissionDtoValidator overseasEntitySubmissionDtoValidator,
-            TransactionService transactionService) {
+                                      OverseasEntitySubmissionDtoValidator overseasEntitySubmissionDtoValidator) {
         this.overseasEntitiesService = overseasEntitiesService;
         this.overseasEntitySubmissionDtoValidator = overseasEntitySubmissionDtoValidator;
-        this.transactionService = transactionService;
     }
 
     @PostMapping
