@@ -146,19 +146,18 @@ public class OverseasEntitiesController {
     @GetMapping("/{overseas_entity_id}/validation-status")
     public ResponseEntity<Object> getValidationStatus(
             @PathVariable(OVERSEAS_ENTITY_ID_KEY) String submissionId,
-            @PathVariable(TRANSACTION_ID_KEY) String transactionId,
+            @RequestAttribute(TRANSACTION_KEY) Transaction transaction,
             @RequestHeader(value = ERIC_REQUEST_ID_KEY) String requestId,
             HttpServletRequest request) {
         ApiLogger.debugContext(requestId, "Called getValidationStatus(...)");
 
         var logMap = new HashMap<String, Object>();
         logMap.put(OVERSEAS_ENTITY_ID_KEY, submissionId);
-        logMap.put(TRANSACTION_ID_KEY, transactionId);
+        logMap.put(TRANSACTION_ID_KEY, transaction.getId());
 
         try {
             String passThroughTokenHeader = getPassThroughTokenHeader(request);
 
-            Transaction transaction = transactionService.getTransaction(transactionId, passThroughTokenHeader, requestId);
             ApiLogger.infoContext(requestId, "Calling service to get the overseas entity submission", logMap);
             var submissionDtoOptional = overseasEntitiesService.getSavedOverseasEntity(transaction, submissionId, requestId);
             if (submissionDtoOptional.isPresent()) {
