@@ -51,13 +51,13 @@ class CostsControllerTest {
     }
 
     @Test
-    void testGetCostsSubmissionException()
+    void testGetCostsSubmissionNotFoundException()
             throws SubmissionNotFoundException, SubmissionNotLinkedToTransactionException {
         when(costsService.getCosts(transaction, REQUEST_ID, OVERSEAS_ENTITY_ID)).thenThrow(
                 new SubmissionNotFoundException("test"));
 
         var response = costsController.getCosts(transaction, OVERSEAS_ENTITY_ID, REQUEST_ID);
-        assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, response.getStatusCode());
+        assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
         verify(costsService, times(1)).getCosts(transaction, REQUEST_ID, OVERSEAS_ENTITY_ID);
     }
 
