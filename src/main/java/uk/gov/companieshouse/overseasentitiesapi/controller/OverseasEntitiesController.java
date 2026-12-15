@@ -142,25 +142,25 @@ public class OverseasEntitiesController {
     @GetMapping("/{overseas_entity_id}/validation-status")
     public ResponseEntity<Object> getValidationStatus(
             @PathVariable(OVERSEAS_ENTITY_ID_KEY) String submissionId,
-            @PathVariable(TRANSACTION_ID_KEY) String transactionId,
+            @RequestAttribute(TRANSACTION_KEY) Transaction transaction,
             @RequestHeader(value = ERIC_REQUEST_ID_KEY) String requestId,
             HttpServletRequest request) {
         ApiLogger.debugContext(requestId, "Called getValidationStatus(...)");
 
         var logMap = new HashMap<String, Object>();
         logMap.put(OVERSEAS_ENTITY_ID_KEY, submissionId);
-        logMap.put(TRANSACTION_ID_KEY, transactionId);
+        logMap.put(TRANSACTION_ID_KEY, transaction.getId());
 
         try {
+            String passThroughTokenHeader = getPassThroughTokenHeader(request);
+
             ApiLogger.infoContext(requestId, "Calling service to get the overseas entity submission", logMap);
-            var submissionDtoOptional = overseasEntitiesService.getOverseasEntitySubmission(submissionId);
+            var submissionDtoOptional = overseasEntitiesService.getSavedOverseasEntity(transaction, submissionId, requestId);
             if (submissionDtoOptional.isPresent()) {
                 var validationStatus = new ValidationStatusResponse();
                 validationStatus.setValid(true);
 
                 if (isValidationEnabled) {
-                    String passThroughTokenHeader = getPassThroughTokenHeader(request);
-
                     var validationErrors = overseasEntitySubmissionDtoValidator.validateFull(
                             submissionDtoOptional.get(), new Errors(), requestId, passThroughTokenHeader);
 
@@ -178,6 +178,9 @@ public class OverseasEntitiesController {
             final var message = String.format("Could not find submission data for submission %s", submissionId);
             ApiLogger.errorContext(requestId, message, null, logMap);
             return ResponseEntity.notFound().build();
+        } catch (SubmissionNotLinkedToTransactionException e) {
+            ApiLogger.errorContext(requestId, "Submission not linked to transaction", e, logMap);
+            return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
         } catch (ServiceException e) {
             ApiLogger.errorContext(requestId, "Error validating the Overseas Entity Submission", e, logMap);
             return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);

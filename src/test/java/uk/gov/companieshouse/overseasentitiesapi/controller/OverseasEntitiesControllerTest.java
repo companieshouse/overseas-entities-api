@@ -238,10 +238,11 @@ class OverseasEntitiesControllerTest {
     }
 
     @Test
-    void testValidationStatusResponseWhenSubmissionIsFound() {
-        when(overseasEntitiesService.getOverseasEntitySubmission(SUBMISSION_ID)).thenReturn(Optional.of(overseasEntitySubmissionDto));
+    void testValidationStatusResponseWhenSubmissionIsFound()
+            throws SubmissionNotLinkedToTransactionException {
+        when(overseasEntitiesService.getSavedOverseasEntity(transaction, SUBMISSION_ID, REQUEST_ID)).thenReturn(Optional.of(overseasEntitySubmissionDto));
 
-        var response = overseasEntitiesController.getValidationStatus(SUBMISSION_ID, TRANSACTION_ID, REQUEST_ID, mockHttpServletRequest);
+        var response = overseasEntitiesController.getValidationStatus(SUBMISSION_ID, transaction, REQUEST_ID, mockHttpServletRequest);
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertInstanceOf(ValidationStatusResponse.class, response.getBody());
@@ -251,12 +252,11 @@ class OverseasEntitiesControllerTest {
     }
 
     @Test
-    void testValidationStatusResponseWhenSubmissionIsFoundWithValidationEnabledAndAllChecksPass() throws ServiceException {
+    void testValidationStatusResponseWhenSubmissionIsFoundWithValidationEnabledAndAllChecksPass()
+            throws ServiceException, SubmissionNotLinkedToTransactionException {
         setValidationEnabledFeatureFlag(true);
 
-        ValidationStatusResponse validationStatus = new ValidationStatusResponse();
-        validationStatus.setValid(true);
-        when(overseasEntitiesService.getOverseasEntitySubmission(SUBMISSION_ID)).thenReturn(Optional.of(overseasEntitySubmissionDto));
+        when(overseasEntitiesService.getSavedOverseasEntity(transaction, SUBMISSION_ID, REQUEST_ID)).thenReturn(Optional.of(overseasEntitySubmissionDto));
 
         when(overseasEntitySubmissionDtoValidator.validateFull(
                 eq(overseasEntitySubmissionDto),
@@ -264,7 +264,7 @@ class OverseasEntitiesControllerTest {
                 eq(REQUEST_ID),
                 eq(PASS_THROUGH_HEADER))).thenReturn(new Errors());
 
-        var response = overseasEntitiesController.getValidationStatus(SUBMISSION_ID, TRANSACTION_ID, REQUEST_ID, mockHttpServletRequest);
+        var response = overseasEntitiesController.getValidationStatus(SUBMISSION_ID, transaction, REQUEST_ID, mockHttpServletRequest);
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertInstanceOf(ValidationStatusResponse.class, response.getBody());
         ValidationStatusResponse validationStatusResponse = (ValidationStatusResponse) response.getBody();
@@ -273,12 +273,11 @@ class OverseasEntitiesControllerTest {
     }
 
     @Test
-    void testValidationStatusResponseWhenSubmissionIsFoundWithValidationEnabledAndCheckFails() throws ServiceException {
+    void testValidationStatusResponseWhenSubmissionIsFoundWithValidationEnabledAndCheckFails()
+            throws ServiceException, SubmissionNotLinkedToTransactionException {
         setValidationEnabledFeatureFlag(true);
 
-        ValidationStatusResponse validationStatus = new ValidationStatusResponse();
-        validationStatus.setValid(true);
-        when(overseasEntitiesService.getOverseasEntitySubmission(SUBMISSION_ID)).thenReturn(Optional.of(overseasEntitySubmissionDto));
+        when(overseasEntitiesService.getSavedOverseasEntity(transaction, SUBMISSION_ID, REQUEST_ID)).thenReturn(Optional.of(overseasEntitySubmissionDto));
 
         final String errorLocation = "EXAMPLE_ERROR_LOCATION";
         final String error = "EXAMPLE_ERROR";
@@ -289,7 +288,7 @@ class OverseasEntitiesControllerTest {
                 eq(REQUEST_ID),
                 eq(PASS_THROUGH_HEADER))).thenReturn(new Errors(err));
 
-        var response = overseasEntitiesController.getValidationStatus(SUBMISSION_ID, TRANSACTION_ID, REQUEST_ID, mockHttpServletRequest);
+        var response = overseasEntitiesController.getValidationStatus(SUBMISSION_ID, transaction, REQUEST_ID, mockHttpServletRequest);
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertInstanceOf(ValidationStatusResponse.class, response.getBody());
         ValidationStatusResponse validationStatusResponse = (ValidationStatusResponse) response.getBody();
@@ -298,12 +297,11 @@ class OverseasEntitiesControllerTest {
     }
 
     @Test
-    void testValidationStatusResponseWhenSubmissionIsFoundWithValidationEnabledAndServiceExceptionIsThrown() throws ServiceException {
+    void testValidationStatusResponseWhenSubmissionIsFoundWithValidationEnabledAndServiceExceptionIsThrown()
+            throws ServiceException, SubmissionNotLinkedToTransactionException {
         setValidationEnabledFeatureFlag(true);
 
-        ValidationStatusResponse validationStatus = new ValidationStatusResponse();
-        validationStatus.setValid(true);
-        when(overseasEntitiesService.getOverseasEntitySubmission(SUBMISSION_ID)).thenReturn(Optional.of(overseasEntitySubmissionDto));
+        when(overseasEntitiesService.getSavedOverseasEntity(transaction, SUBMISSION_ID, REQUEST_ID)).thenReturn(Optional.of(overseasEntitySubmissionDto));
 
         when(overseasEntitySubmissionDtoValidator.validateFull(
                 eq(overseasEntitySubmissionDto),
@@ -311,16 +309,57 @@ class OverseasEntitiesControllerTest {
                 eq(REQUEST_ID),
                 eq(PASS_THROUGH_HEADER))).thenThrow(new ServiceException("TEST"));
 
-        var response = overseasEntitiesController.getValidationStatus(SUBMISSION_ID, TRANSACTION_ID, REQUEST_ID, mockHttpServletRequest);
+        var response = overseasEntitiesController.getValidationStatus(SUBMISSION_ID, transaction, REQUEST_ID, mockHttpServletRequest);
 
         assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, response.getStatusCode());
     }
 
     @Test
-    void testValidationStatusResponseWhenSubmissionNotFound() {
-        when(overseasEntitiesService.getOverseasEntitySubmission(SUBMISSION_ID)).thenReturn(Optional.empty());
-        var response = overseasEntitiesController.getValidationStatus(SUBMISSION_ID, TRANSACTION_ID, REQUEST_ID, mockHttpServletRequest);
+    void testValidationStatusResponseWhenSubmissionNotFound()
+            throws SubmissionNotLinkedToTransactionException {
+        when(overseasEntitiesService.getSavedOverseasEntity(transaction, SUBMISSION_ID, REQUEST_ID)).thenReturn(Optional.empty());
+        var response = overseasEntitiesController.getValidationStatus(SUBMISSION_ID, transaction, REQUEST_ID, mockHttpServletRequest);
         assertEquals(ResponseEntity.notFound().build(), response);
+    }
+
+    // -------------------------------------------------------------------------
+    // Security regression tests — IDOR fix for validation-status endpoint
+    //
+    // These tests confirm that getValidationStatus uses the transaction-scoped
+    // getSavedOverseasEntity and correctly rejects cross-tenant requests.
+    // -------------------------------------------------------------------------
+
+    @Test
+    void testValidationStatusReturnsBadRequestWhenSubmissionNotLinkedToTransaction()
+            throws SubmissionNotLinkedToTransactionException {
+
+        when(overseasEntitiesService.getSavedOverseasEntity(transaction, SUBMISSION_ID, REQUEST_ID))
+                .thenThrow(new SubmissionNotLinkedToTransactionException(
+                        "Transaction " + TRANSACTION_ID + " does not have a resource matching " + SUBMISSION_ID));
+
+        var response = overseasEntitiesController.getValidationStatus(
+                SUBMISSION_ID, transaction, REQUEST_ID, mockHttpServletRequest);
+
+        // Mismatched transaction/submission must be rejected with 400, not 200 with victim data
+        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+    }
+
+    @Test
+    void testValidationStatusUsesTransactionScopedLookup_neverUnscopedLookup()
+            throws SubmissionNotLinkedToTransactionException {
+
+        when(overseasEntitiesService.getSavedOverseasEntity(transaction, SUBMISSION_ID, REQUEST_ID))
+                .thenReturn(Optional.of(overseasEntitySubmissionDto));
+
+        overseasEntitiesController.getValidationStatus(
+                SUBMISSION_ID, transaction, REQUEST_ID, mockHttpServletRequest);
+
+        // Scoped method must be called — it performs the transaction-linkage ownership check
+        verify(overseasEntitiesService).getSavedOverseasEntity(transaction, SUBMISSION_ID, REQUEST_ID);
+
+        // Unscoped method must NEVER be called — it performs no ownership check and
+        // would allow any caller to read any submission by id
+        verify(overseasEntitiesService, never()).getOverseasEntitySubmission(SUBMISSION_ID);
     }
 
     @Test

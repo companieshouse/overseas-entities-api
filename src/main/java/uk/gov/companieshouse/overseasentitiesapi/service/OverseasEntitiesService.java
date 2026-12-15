@@ -25,7 +25,6 @@ import org.springframework.stereotype.Service;
 import uk.gov.companieshouse.api.model.transaction.Resource;
 import uk.gov.companieshouse.api.model.transaction.Transaction;
 import uk.gov.companieshouse.overseasentitiesapi.exception.ServiceException;
-import uk.gov.companieshouse.overseasentitiesapi.exception.SubmissionNotFoundException;
 import uk.gov.companieshouse.overseasentitiesapi.exception.SubmissionNotLinkedToTransactionException;
 import uk.gov.companieshouse.overseasentitiesapi.mapper.OverseasEntityDtoDaoMapper;
 import uk.gov.companieshouse.overseasentitiesapi.model.dao.OverseasEntitySubmissionDao;
@@ -57,27 +56,22 @@ public class OverseasEntitiesService {
         this.dateTimeNowSupplier = dateTimeNowSupplier;
     }
 
-    public boolean isSubmissionAnUpdate(String requestId, String overseasEntityId) throws SubmissionNotFoundException {
-        return getSubmissionType(requestId, overseasEntityId) == SubmissionType.UPDATE;
+    public boolean isSubmissionAnUpdate(String requestId, OverseasEntitySubmissionDto submission) {
+        return getSubmissionType(requestId, submission) == SubmissionType.UPDATE;
     }
 
-    public boolean isSubmissionARemove(String requestId, String overseasEntityId) throws SubmissionNotFoundException {
-        return getSubmissionType(requestId, overseasEntityId) == SubmissionType.REMOVE;
+    public boolean isSubmissionARemove(String requestId, OverseasEntitySubmissionDto submission) {
+        return getSubmissionType(requestId, submission) == SubmissionType.REMOVE;
     }
 
-    SubmissionType getSubmissionType(String requestId, String overseasEntityId) throws SubmissionNotFoundException {
-        Optional<OverseasEntitySubmissionDto> submissionOpt = getOverseasEntitySubmission(
-                overseasEntityId);
-        if (submissionOpt.isEmpty()) {
-            throw new SubmissionNotFoundException("Cannot determine submission type");
-        }
+    SubmissionType getSubmissionType(String requestId, OverseasEntitySubmissionDto submission) {
 
-        String entityNumber = submissionOpt.get().getEntityNumber();
-        if (submissionOpt.get().isForUpdate()) {
+        String entityNumber = submission.getEntityNumber();
+        if (submission.isForUpdate()) {
             ApiLogger.infoContext(requestId, String.format("Update submission with overseas entity number %s found",
                     entityNumber));
             return SubmissionType.UPDATE;
-        } else if (submissionOpt.get().isForRemove()) {
+        } else if (submission.isForRemove()) {
             ApiLogger.infoContext(requestId, String.format("Remove submission with overseas entity number %s found",
                     entityNumber));
             return SubmissionType.REMOVE;
